@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Smart Waste Segregation Assistant</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+body {
+  margin: 0;
+  height: 100vh;
+  background: linear-gradient(135deg, #0f172a, #020617);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #e5e7eb;
+}
+
+.app {
+  width: 80vw;
+  max-width: 1000px;
+  height: 80vh;
+  background: #020617;
+  border-radius: 16px;
+  box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.header {
+  padding: 18px;
+  background: linear-gradient(90deg, #22c55e, #16a34a);
+  color: #020617;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.sub-header {
+  text-align: center;
+  font-size: 13px;
+  padding: 6px;
+  color: #94a3b8;
+  border-bottom: 1px solid #1e293b;
+}
+
+.chat-area {
+  flex: 1;
+  padding: 18px;
+  overflow-y: auto;
+}
+
+.bot, .user {
+  max-width: 80%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  line-height: 1.4;
+  font-size: 14px;
+}
+
+.bot {
+  background: #1e293b;
+}
+
+.user {
+  background: #2563eb;
+  color: white;
+  margin-left: auto;
+}
+
+.input-area {
+  display: flex;
+  padding: 12px;
+  border-top: 1px solid #1e293b;
+}
+
+input {
+  flex: 1;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #334155;
+  background: #020617;
+  color: white;
+}
+
+button {
+  margin-left: 8px;
+  padding: 10px 16px;
+  background: #22c55e;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #16a34a;
+}
+
+.footer {
+  text-align: center;
+  font-size: 12px;
+  padding: 8px;
+  color: #94a3b8;
+}
+.chat-image {
+  max-width: 200px;
+  border-radius: 10px;
+  margin-top: 8px;
+  border: 1px solid #334155;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="app">
+  <div class="header">AI Smart Waste Segregation Assistant</div>
+  <div class="sub-header">SDG 12 • Responsible Consumption & Production</div>
+
+  <div class="chat-area" id="chat">
+    <div class="bot">
+      Hello 👋<br>
+      Enter a waste item (e.g., plastic bottle, glass, battery).
+    </div>
+  </div>
+<div class="input-area">
+  <input type="file" id="imageInput" accept="image/*" capture="environment">
+  <input type="text" id="userInput" placeholder="Type or speak waste item">
+  <button onclick="startVoice()">🎤</button>
+  <button onclick="sendMessage()">Send</button>
+</div>
+
+  
+
+  <div class="footer">
+    🟢 Green – Biodegradable | 🔵 Blue – Recyclable | 🔴 Red – Hazardous<br>
+    1M1B AI for Sustainability • Internship Project
+  </div>
+</div>
+
+<script>
+
+async function sendMessage() {
+  const input = document.getElementById("userInput");
+  const imageInput = document.getElementById("imageInput");
+  const chat = document.getElementById("chat");
+
+  const text = input.value.trim();
+  const imageFile = imageInput.files[0];
+
+  if (!text && !imageFile) return;
+
+  // Show user text
+  if (text) {
+    chat.innerHTML += `<div class="user">${text}</div>`;
+  }
+
+  // Show image preview
+  let imageName = "";
+  if (imageFile) {
+    imageName = imageFile.name.toLowerCase();
+    const reader = new FileReader();
+    reader.onload = () => {
+      chat.innerHTML += `
+        <div class="user">
+          <img src="${reader.result}" class="chat-image">
+        </div>`;
+      chat.scrollTop = chat.scrollHeight;
+    };
+    reader.readAsDataURL(imageFile);
+  }
+
+  // Decide text to send to AI
+  const aiText = text || imageName;
+
+  const res = await fetch("http://localhost:3000/predict", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: aiText })
+  });
+
+  const data = await res.json();
+
+  chat.innerHTML += `
+    <div class="bot">
+      <b>AI Prediction:</b> ${data.category}<br>
+      <b>Confidence:</b> ${data.confidence}%<br>
+      <b>Disposal Bin:</b> ${data.bin}<br>
+      <b>Sustainability Tip:</b> ${data.tip}
+    </div>
+  `;
+
+  chat.scrollTop = chat.scrollHeight;
+  input.value = "";
+  imageInput.value = "";
+}
+
+
+
+</script>
